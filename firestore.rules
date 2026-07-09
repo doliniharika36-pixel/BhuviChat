@@ -1,0 +1,108 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- USERS COLLECTION ---
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isOwner(userId) && isValidUser(incoming())
+        && (!('createdAt' in incoming()) || incoming().createdAt == request.time)
+        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time)
+        && (!('lastSeen' in incoming()) || incoming().lastSeen == request.time);
+      allow update: if isSignedIn() && isOwner(userId) && isValidUser(incoming())
+        && (!('createdAt' in incoming()) || !('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time || incoming().updatedAt == existing().updatedAt)
+        && (!('lastSeen' in incoming()) || incoming().lastSeen == request.time || incoming().lastSeen == existing().lastSeen);
+    }
+
+    function isValidUser(data) {
+      return data.uid == request.auth.uid
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100))
+        && (!('username' in data) || (data.username is string && data.username.size() <= 50))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 150))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 1000))
+        && (!('status' in data) || (data.status is string && data.status.size() <= 50))
+        && (!('theme' in data) || (data.theme is string && data.theme.size() <= 50))
+        && (!('online' in data) || data.online is bool)
+        && (!('typing' in data) || data.typing is bool);
+    }
+
+    // --- CONVERSATIONS COLLECTION ---
+    match /conversations/{conversationId} {
+      allow read: if isSignedIn() && (request.auth.uid in existing().members);
+      allow create: if isSignedIn() && (request.auth.uid in incoming().members) && isValidConversation(incoming())
+        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
+      allow update: if isSignedIn() && (request.auth.uid in existing().members) && isValidConversation(incoming())
+        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time || incoming().updatedAt == existing().updatedAt);
+      allow delete: if false;
+
+      // --- MESSAGES SUBCOLLECTION ---
+      match /messages/{messageId} {
+        allow read: if isSignedIn() && (request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.members);
+        allow create: if isSignedIn() && (request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.members) && isValidMessage(incoming());
+        allow update: if isSignedIn() && (request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.members) && isValidMessage(incoming());
+        allow delete: if isSignedIn() && (request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.members);
+      }
+    }
+
+    function isValidConversation(data) {
+      return data.id is string && data.id.size() <= 100
+        && data.isGroup is bool
+        && data.members is list
+        && data.members.size() >= 1 && data.members.size() <= 100
+        && (!('name' in data) || (data.name is string && data.name.size() <= 100))
+        && (!('avatar' in data) || (data.avatar is string && data.avatar.size() <= 500))
+        && (!('creatorUid' in data) || (data.creatorUid is string && data.creatorUid.size() <= 128))
+        && (!('typing' in data) || (data.typing is map))
+        && (!('pinned' in data) || (data.pinned is map))
+        && (!('muted' in data) || (data.muted is map))
+        && (!('unreadCounts' in data) || (data.unreadCounts is map));
+    }
+
+    function isValidMessage(data) {
+      return data.senderId is string && data.senderId.size() <= 128
+        && data.senderName is string && data.senderName.size() <= 100
+        && data.text is string && data.text.size() <= 10000
+        && (!('timestamp' in data) || (data.timestamp is string && data.timestamp.size() <= 100))
+        && (!('status' in data) || (data.status is string && data.status.size() <= 50))
+        && (!('reactions' in data) || (data.reactions is list))
+        && (!('mediaType' in data) || (data.mediaType is string && data.mediaType.size() <= 50))
+        && (!('mediaUrl' in data) || (data.mediaUrl is string && data.mediaUrl.size() <= 1000))
+        && (!('mediaName' in data) || (data.mediaName is string && data.mediaName.size() <= 200))
+        && (!('replyToId' in data) || (data.replyToId is string && data.replyToId.size() <= 128))
+        && (!('replyToText' in data) || (data.replyToText is string && data.replyToText.size() <= 10000))
+        && (!('replyToSenderName' in data) || (data.replyToSenderName is string && data.replyToSenderName.size() <= 100))
+        && (!('isEdited' in data) || (data.isEdited is bool))
+        && (!('isPinned' in data) || (data.isPinned is bool))
+        && (!('isStarred' in data) || (data.isStarred is bool))
+        && (!('deletedForUsers' in data) || (data.deletedForUsers is list));
+    }
+  }
+}

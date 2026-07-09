@@ -1,0 +1,79 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User profile containing status and presence",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "username": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "bio": { "type": "string" },
+        "status": { "type": "string" },
+        "theme": { "type": "string" },
+        "online": { "type": "boolean" },
+        "typing": { "type": "boolean" },
+        "lastSeen": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["uid", "displayName", "username", "email", "photoURL", "status", "theme", "online", "typing"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "A direct or group conversation chat between users",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "isGroup": { "type": "boolean" },
+        "members": { "type": "array" },
+        "name": { "type": "string" },
+        "avatar": { "type": "string" },
+        "typing": { "type": "object" },
+        "lastMessage": { "type": "object" },
+        "updatedAt": { "type": "string" },
+        "pinned": { "type": "object" },
+        "muted": { "type": "object" },
+        "unreadCounts": { "type": "object" },
+        "creatorUid": { "type": "string" }
+      },
+      "required": ["id", "isGroup", "members"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A message sent inside a conversation",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "status": { "type": "string" },
+        "reactions": { "type": "array" },
+        "replyToId": { "type": "string" },
+        "replyToText": { "type": "string" },
+        "replyToSenderName": { "type": "string" },
+        "mediaType": { "type": "string" },
+        "mediaUrl": { "type": "string" },
+        "mediaName": { "type": "string" }
+      },
+      "required": ["senderId", "senderName", "text"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profile directory"
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Chat conversations"
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Messages sent in a conversation"
+    }
+  }
+}

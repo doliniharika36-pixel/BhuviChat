@@ -1,0 +1,8 @@
+{
+  "firestore": [
+    {
+      "database": "ai-studio-bhuvichat-396554f9-e71d-451d-90fb-e81cab174b67",
+      "rules": "firestore.rules"
+    }
+  ]
+}

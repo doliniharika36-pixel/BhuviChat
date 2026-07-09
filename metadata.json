@@ -1,0 +1,6 @@
+{
+  "name": "Bhuvi Chat",
+  "description": "A premium, modern chat application with beautiful glassmorphic UI, rich interactive screens, and realistic offline simulation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
